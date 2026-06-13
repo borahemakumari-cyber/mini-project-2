@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Forecast Dashboard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    min-height:100vh;
+}
+
+.container{
+    display:flex;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:280px;
+    background:#1e293b;
+    color:white;
+    padding:20px;
+}
+
+.sidebar h2{
+    margin-bottom:20px;
+    text-align:center;
+}
+
+.sidebar input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    margin-bottom:10px;
+}
+
+.sidebar button{
+    width:100%;
+    padding:12px;
+    background:#38bdf8;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.sidebar button:hover{
+    background:#0ea5e9;
+}
+
+.sidebar h3{
+    margin-top:20px;
+    margin-bottom:10px;
+}
+
+#history{
+    list-style:none;
+}
+
+#history li{
+    background:#334155;
+    margin-bottom:8px;
+    padding:10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+#history li:hover{
+    background:#475569;
+}
+
+.main{
+    flex:1;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.weather-card{
+    width:400px;
+    background:white;
+    border-radius:20px;
+    padding:30px;
+    text-align:center;
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+.weather-card h1{
+    color:#0f172a;
+}
+
+.weather-card h2{
+    font-size:60px;
+    margin:15px 0;
+    color:#0284c7;
+}
+
+.weather-card p{
+    margin:10px 0;
+    font-size:18px;
+}
+
+.weather-icon{
+    width:100px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="sidebar">
+        <h2>🌦 Weather Dashboard</h2>
+
+        <input type="text" id="cityInput" placeholder="Enter City Name">
+
+        <button onclick="getWeather()">Search Weather</button>
+
+        <h3>Recent Cities</h3>
+        <ul id="history"></ul>
+    </div>
+
+    <div class="main">
+
+        <div class="weather-card">
+
+            <h1 id="cityName">Search a City</h1>
+
+            <img id="icon" class="weather-icon" src="" alt="">
+
+            <h2 id="temp">--°C</h2>
+
+            <p id="condition">Weather Information</p>
+
+            <p id="humidity"></p>
+
+            <p id="wind"></p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const apiKey = "YOUR_API_KEY";
+
+function saveCity(city){
+
+    let cities =
+    JSON.parse(localStorage.getItem("cities")) || [];
+
+    if(!cities.includes(city)){
+        cities.unshift(city);
+    }
+
+    cities = cities.slice(0,10);
+
+    localStorage.setItem("cities",
+    JSON.stringify(cities));
+
+    loadHistory();
+}
+
+function loadHistory(){
+
+    const cities =
+    JSON.parse(localStorage.getItem("cities")) || [];
+
+    const history =
+    document.getElementById("history");
+
+    history.innerHTML="";
+
+    cities.forEach(city=>{
+
+        const li =
+        document.createElement("li");
+
+        li.innerText=city;
+
+        li.onclick=()=>{
+            getWeather(city);
+        };
+
+        history.appendChild(li);
+    });
+}
+
+async function getWeather(cityFromHistory){
+
+    let city;
+
+    if(cityFromHistory){
+        city=cityFromHistory;
+    }else{
+        city=document.getElementById("cityInput").value;
+    }
+
+    if(city===""){
+        alert("Please enter a city name");
+        return;
+    }
+
+    const url =
+    `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+
+    try{
+
+        const response =
+        await fetch(url);
+
+        const data =
+        await response.json();
+
+        if(data.cod!="200"){
+            alert("City not found");
+            return;
+        }
+
+        document.getElementById("cityName").innerText =
+        data.name;
+
+        document.getElementById("temp").innerText =
+        Math.round(data.main.temp)+"°C";
+
+        document.getElementById("condition").innerText =
+        data.weather[0].description;
+
+        document.getElementById("humidity").innerText =
+        "Humidity: "+data.main.humidity+"%";
+
+        document.getElementById("wind").innerText =
+        "Wind Speed: "+data.wind.speed+" km/h";
+
+        document.getElementById("icon").src =
+        `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+        saveCity(data.name);
+
+    }
+    catch(error){
+        alert("Error fetching weather data");
+    }
+}
+
+loadHistory();
+
+</script>
+
+</body>
+</html>
